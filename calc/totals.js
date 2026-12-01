@@ -105,6 +105,17 @@ export function macroStatus(macroTotal, count) {
   return macroTotal.known < count ? 'partial' : 'complete';
 }
 
+// { 'YYYY-MM-DD': planned kcal } for every date with at least one plan, for the calendar.
+export function dailyPlannedKcal(entries) {
+  const totals = {};
+  for (const e of entries) {
+    if (!isPlanned(e)) continue;
+    const kcal = entryTotals(e).kcal;
+    totals[e.date] = (totals[e.date] || 0) + (isNum(kcal) ? kcal : 0);
+  }
+  return totals;
+}
+
 // { 'YYYY-MM-DD': total kcal } for every date that has at least one entry.
 export function dailyKcal(entries) {
   const totals = {};

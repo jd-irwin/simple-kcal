@@ -19,6 +19,7 @@ function renderHistory() {
   const totals = Calc.dailyKcal(app.state.entries); // eaten only
   // Days with anything on them, eaten or planned.
   const hasEntries = new Set(app.state.entries.map((e) => e.date));
+  const planned = Calc.dailyPlannedKcal(app.state.entries);
   const container = $('cal-days');
   container.textContent = '';
   for (const week of Calc.monthGrid(y, m)) {
@@ -43,9 +44,13 @@ function renderHistory() {
       btn.appendChild(num);
       const kcal = document.createElement('span');
       kcal.className = 'cal-kcal';
-      kcal.textContent = has ? Calc.fmtKcal(totals[key]) : '';
+      // A future day with plans and nothing eaten shows its planned kcal, muted and marked ~.
+      const plan = !has && key > app.todayKey && key in planned;
+      kcal.textContent = has ? Calc.fmtKcal(totals[key]) : plan ? '~' + Calc.fmtKcal(planned[key]) : '';
+      if (plan) kcal.classList.add('cal-planned');
       btn.appendChild(kcal);
-      btn.setAttribute('aria-label', Calc.weekdayDate(key) + (has ? ', ' + Calc.fmtKcal(totals[key]) + ' kcal' : ', nothing logged'));
+      btn.setAttribute('aria-label', Calc.weekdayDate(key) + (has ? ', ' + Calc.fmtKcal(totals[key]) + ' kcal'
+        : plan ? ', ' + Calc.fmtKcal(planned[key]) + ' kcal planned' : ', nothing logged'));
       container.appendChild(btn);
     }
   }

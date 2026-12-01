@@ -195,3 +195,11 @@ test('planProgress: eaten plus planned against the target, from rounded numbers'
   // Rounded parts add up: 899.6 shows as 900 and 800.4 as 800, so 300 left.
   assert.equal(Calc.planProgress(899.6, 800.4, 2000).left, 300);
 });
+
+test('dailyPlannedKcal totals plans per day and ignores eaten entries', () => {
+  const entries = [plannedAt('2026-12-02', 400, 1), plannedAt('2026-12-02', 150.4, 2), eatenAt('2026-12-02', 999, 3), eatenAt('2026-12-01', 500, 1)];
+  const t = Calc.dailyPlannedKcal(entries);
+  assert.deepEqual(Object.keys(t), ['2026-12-02']);
+  approx(t['2026-12-02'], 550.4);
+  assert.deepEqual(Calc.dailyPlannedKcal([]), {});
+});

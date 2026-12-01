@@ -14,7 +14,7 @@ import {
   defaultQty, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, isPlanned, markEaten, setEntryQuantity, setEntryNutrition, nutritionChanged, linkedEntryCounts, applyToEntries, entryFromRecipe, defaultRecipeAmount,
 } from './entries.js';
 import {
-  dailyKcal, entriesForDate, previousLoggedDay, macroStatus, sumEntries, targetProgress, averageKcal, planProgress, splitDay,
+  dailyKcal, dailyPlannedKcal, entriesForDate, previousLoggedDay, macroStatus, sumEntries, targetProgress, averageKcal, planProgress, splitDay,
 } from './totals.js';
 import {
   fmtQty, formatAmount, formatEntryAmount, parseNumber, fmtKcal, fmtMacro,
@@ -28,7 +28,7 @@ import {
 
 const Calc = {
   dateKey, addDays, formatDate, weekdayDate, isNamedDay, dayTitle,
-  addMonths, formatMonth, monthGrid, monthRange, dailyKcal,
+  addMonths, formatMonth, monthGrid, monthRange, dailyKcal, dailyPlannedKcal,
   fmtQty, formatAmount, formatEntryAmount, parseNumber,
   entriesForDate, previousLoggedDay, searchRecent, searchByName, defaultQty, macroStatus,
   scaleNullable, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, isPlanned, markEaten, setEntryQuantity,

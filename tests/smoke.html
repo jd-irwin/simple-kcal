@@ -334,15 +334,17 @@ const steps = [
     ok(dialogOpen('copy-dialog'), 'copy sheet opens');
     eq(text('copy-day'), 'Today', 'opens on the last day with entries');
     eq(rows('copy-list').length, 6, 'lists that day\'s entries');
-    eq(text('copy-submit'), 'Copy 6 to tomorrow', 'all ticked by default');
+    eq($('copy-mode').querySelector('input:checked').value, 'plan', 'copying onto a future day plans by default');
+    eq(text('copy-submit'), 'Plan 6 for tomorrow', 'all ticked by default');
     rows('copy-list').find((r) => r.querySelector('.row-title').textContent === 'Banana').querySelector('input').click();
-    eq(text('copy-submit'), 'Copy 5 to tomorrow', 'unticking updates the count');
+    eq(text('copy-submit'), 'Plan 5 for tomorrow', 'unticking updates the count');
     submit('copy-form');
     ok(!dialogOpen('copy-dialog'), 'sheet closes');
-    totalIs('1331'); // 1436 without the 105 kcal banana
-    eq(rowTitles('entry-list').join('|'), 'Oats|Quick add|Oats|Porridge|Porridge', 'copies keep their order');
+    totalIs('0'); // copies onto a future day are plans, not eaten
+    eq(text('planned-kcal'), '· 1331 kcal', '1436 without the 105 kcal banana');
+    eq(rowTitles('planned-list').join('|'), 'Oats|Quick add|Oats|Porridge|Porridge', 'copies keep their order');
     $('toast-undo').click();
-    totalIs('0');
+    ok(!visible('planned-section'), 'undo removes them');
   }],
 
   ['copy sheet on a day with nothing logged', () => {
@@ -612,7 +614,7 @@ const steps = [
     if (TOMORROW_IN_NEXT_MONTH) $('next-month').click();
     const cell = doc.querySelector('.cal-day[data-date="' + TOMORROW + '"]');
     ok(!cell.disabled, 'a future day with plans can be opened');
-    eq(cell.querySelector('.cal-kcal').textContent, '', 'plans are not counted on the calendar');
+    eq(cell.querySelector('.cal-kcal').textContent, '~400', 'shown as planned (~), never as eaten');
     $('month-title-btn').click();
   }],
 
@@ -686,6 +688,58 @@ const steps = [
     $('next-day').click();
     eq(rowTitles('planned-list').join('|'), 'Oats', 'tomorrow\'s plan kept');
     $('day-title-btn').click();
+  }],
+
+  ['plan tomorrow as a copy of today', () => {
+    $('next-day').click();
+    $('copy-btn').click();
+    eq(text('copy-day'), 'Today', 'source is today');
+    eq($('copy-mode').querySelector('input:checked').value, 'plan', 'Plan by default');
+    eq(text('copy-day-total'), '1736 kcal · 300 planned', 'eaten and planned totalled separately');
+    const dinner = rows('copy-list').find((r) => r.querySelector('.row-title').textContent === 'Dinner');
+    ok(dinner.querySelector('.row-sub').textContent.startsWith('Planned'), 'today\'s plans are labelled');
+    const n = rows('copy-list').length;
+    eq(text('copy-submit'), 'Plan ' + n + ' for tomorrow', 'button says Plan');
+    submit('copy-form');
+    ok(text('toast-text').startsWith('Planned ' + n + ' entries for tomorrow'), 'toast: ' + text('toast-text'));
+    totalIs('0');
+    eq(rows('planned-list').length, n + 1, 'eaten and planned items all copied as plans');
+    $('toast-undo').click();
+    eq(rowTitles('planned-list').join('|'), 'Oats', 'undo removes the copies');
+    $('day-title-btn').click();
+  }],
+
+  ['copy a plan as eaten onto a past day', () => {
+    $('prev-day').click();
+    eq(text('day-title'), 'Yesterday', 'viewing yesterday');
+    totalIs('1436');
+    $('copy-btn').click();
+    eq($('copy-mode').querySelector('input:checked').value, 'log', 'Log by default on a past day');
+    for (let i = 0; i < 5 && text('copy-day') !== 'Today'; i++) $('copy-next').click();
+    rows('copy-list').forEach((r) => {
+      const box = r.querySelector('input');
+      if (r.querySelector('.row-title').textContent !== 'Dinner' && box.checked) box.click();
+    });
+    eq(text('copy-submit'), 'Copy 1 to yesterday', 'just the plan');
+    submit('copy-form');
+    totalIs('1636'); // the 200 kcal plan, copied as eaten
+    ok(rowTitles('entry-list').includes('Dinner'), 'in the eaten list');
+    ok(!visible('planned-section'), 'not a plan any more');
+    $('toast-undo').click();
+    totalIs('1436');
+    $('day-title-btn').click();
+  }],
+
+  ['future days on the calendar show planned kcal; other days eaten only', () => {
+    tab('history');
+    if (TOMORROW_IN_NEXT_MONTH) $('next-month').click();
+    const cell = doc.querySelector('.cal-day[data-date="' + TOMORROW + '"]');
+    eq(cell.querySelector('.cal-kcal').textContent, '~400', 'planned kcal, marked ~');
+    ok(cell.querySelector('.cal-kcal').classList.contains('cal-planned'), 'styled as planned');
+    ok(cell.getAttribute('aria-label').endsWith('400 kcal planned'), 'read out as planned');
+    $('month-title-btn').click();
+    const today = doc.querySelector('.cal-day[data-date="' + TODAY + '"]');
+    eq(today.querySelector('.cal-kcal').textContent, '1736', 'today shows eaten only, not its plans');
   }],
 ];
 

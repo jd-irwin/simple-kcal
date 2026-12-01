@@ -453,6 +453,11 @@
   <dialog id="copy-dialog" class="sheet">
     <form id="copy-form" novalidate>
       <h2>Copy entries</h2>
+      <fieldset id="copy-mode" class="field segmented add-mode">
+        <legend>Copy as</legend>
+        <label><input type="radio" name="copy-mode" value="log" checked> Log</label>
+        <label><input type="radio" name="copy-mode" value="plan"> Plan</label>
+      </fieldset>
       <div class="date-nav">
         <button type="button" id="copy-prev" class="icon-btn" aria-label="Earlier day">&#8249;</button>
         <div class="day-title">

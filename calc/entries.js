@@ -70,9 +70,15 @@ export function entryFromRecipe(recipe, quantity, unit, sourceId) {
 
 // Copies of entries for another date: same amount, nutrition and link, with a new id, date and
 // created time. ids come from the caller because calc has no randomness. created counts up from
-// now in the order given, so the copies keep the original order.
-export function copyEntries(entries, date, ids, now) {
-  return entries.map((e, i) => Object.assign({}, e, { id: ids[i], date: date, created: now + i }));
+// now in the order given, so the copies keep the original order. planned decides what the
+// copies are, whatever the originals were: plans when true, eaten entries otherwise.
+export function copyEntries(entries, date, ids, now, planned) {
+  return entries.map((e, i) => {
+    const copy = Object.assign({}, e, { id: ids[i], date: date, created: now + i });
+    if (planned) copy.planned = true;
+    else delete copy.planned;
+    return copy;
+  });
 }
 
 // A planned entry is food intended for that day but not yet eaten. It counts in no totals.

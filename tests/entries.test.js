@@ -166,3 +166,15 @@ test('markEaten keeps amount and nutrition, drops planned, and sets created to n
   assert.deepEqual(Calc.entryTotals(eaten), Calc.entryTotals(plan));
   assert.equal(Calc.isPlanned({ planned: 'yes' }), false, 'only true means planned');
 });
+
+test('copyEntries: planned decides what the copies are, whatever the originals were', () => {
+  const eaten = Object.assign({ id: 'a', date: '2026-12-01', created: 1 }, Calc.entryFromFood(oats, 60, 'oats'));
+  const plan = Object.assign({ id: 'b', date: '2026-12-01', created: 2, planned: true }, Calc.entryFromQuick({ kcal: 200 }));
+  const asPlans = Calc.copyEntries([eaten, plan], '2026-12-02', ['x', 'y'], 10, true);
+  assert.deepEqual(asPlans.map((c) => c.planned), [true, true]);
+  const asEaten = Calc.copyEntries([eaten, plan], '2026-11-30', ['x', 'y'], 10, false);
+  assert.deepEqual(asEaten.map((c) => 'planned' in c), [false, false]);
+  assert.equal(plan.planned, true, 'original plan unchanged');
+  assert.equal('planned' in eaten, false, 'original eaten entry unchanged');
+  assert.deepEqual(Calc.entryTotals(asEaten[1]), Calc.entryTotals(plan), 'same amount and nutrition');
+});
