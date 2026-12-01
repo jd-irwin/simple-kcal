@@ -3,12 +3,13 @@
 import Calc from '../calc/index.js';
 import { app, commit } from './store.js';
 import { toast } from './messages.js';
-import { MACROS, valuesSummary, qtyLabel, entryName } from './text.js';
+import { MACROS, valuesSummary, qtyLabel, entryName, addVerb } from './text.js';
 import { $, formError, openDialog, readRequired, readMacros, numToField } from './dom.js';
 import { addEntry, afterLog } from './log.js';
 
 export function openQuick() {
   $('quick-form').reset();
+  $('quick-submit').textContent = addVerb(app.planning);
   openDialog($('quick-dialog'), $('quick-kcal'));
 }
 
@@ -59,6 +60,14 @@ export function openEntry(entry) {
   editingEntry = entry;
   const quick = isQuickEntry(entry);
   $('entry-origin').textContent = entryOrigin(entry);
+  // A plan can be marked eaten on its day or later, not before.
+  const planned = Calc.isPlanned(entry);
+  const future = entry.date > app.todayKey;
+  $('entry-title').textContent = !planned ? 'Edit log entry' : entry.date < app.todayKey ? 'Not eaten' : 'Planned';
+  $('entry-mark-eaten').hidden = !planned || future;
+  $('entry-future-note').hidden = !planned || !future;
+  $('entry-save').textContent = planned ? 'Save plan' : 'Save';
+  $('entry-save').classList.toggle('btn-primary', !planned);
   $('entry-name').value = entry.name || '';
   $('entry-amount-fields').hidden = quick;
   $('entry-quick-fields').hidden = !quick;
@@ -96,8 +105,8 @@ function updateEntryPreview() {
   $('entry-preview').textContent = qty > 0 ? valuesSummary(Calc.entryTotals(preview)) : '';
 }
 
-function submitEntry(e) {
-  e.preventDefault();
+// Reads the edit form. Returns the updated entry, or undefined after showing an error.
+function readEntry() {
   const form = $('entry-form');
   let updated;
   if (isQuickEntry(editingEntry)) {
@@ -119,11 +128,39 @@ function submitEntry(e) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { formError(form, 'Choose a date.'); return; }
   updated.name = $('entry-name').value.trim();
   updated.date = date;
+  return updated;
+}
+
+function replaceEditingEntry(updated) {
   const i = app.state.entries.indexOf(editingEntry);
   app.state.entries[i] = updated;
   commit();
+}
+
+function submitEntry(e) {
+  e.preventDefault();
+  const updated = readEntry();
+  if (!updated) return;
+  replaceEditingEntry(updated);
   $('entry-dialog').close();
-  toast(date === app.selectedDate ? 'Entry saved.' : 'Entry moved to ' + Calc.formatDate(date) + '.');
+  const what = Calc.isPlanned(updated) ? 'Plan' : 'Entry';
+  toast(updated.date === app.selectedDate ? what + ' saved.' : what + ' moved to ' + Calc.formatDate(updated.date) + '.');
+}
+
+// Marks a plan as eaten, keeping any change just made to its amount. Undo puts the plan back.
+function markEntryEaten() {
+  const updated = readEntry();
+  if (!updated) return;
+  if (updated.date > app.todayKey) { formError($('entry-form'), 'You can mark this as eaten on the day.'); return; }
+  const plan = editingEntry;
+  const eaten = Calc.markEaten(updated, Date.now());
+  replaceEditingEntry(eaten);
+  $('entry-dialog').close();
+  toast('Marked ' + entryName(eaten) + ' as eaten.', () => {
+    const i = app.state.entries.indexOf(eaten);
+    if (i >= 0) app.state.entries[i] = plan;
+    commit();
+  });
 }
 
 // Edit nutrition fields with validation. Returns values, or undefined after showing an error.
@@ -152,4 +189,5 @@ export function init() {
   $('entry-qty').addEventListener('input', updateEntryPreview);
   $('entry-nutrition').addEventListener('input', updateEntryPreview);
   $('entry-delete').addEventListener('click', deleteEntry);
+  $('entry-mark-eaten').addEventListener('click', markEntryEaten);
 }

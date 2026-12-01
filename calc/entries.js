@@ -75,6 +75,19 @@ export function copyEntries(entries, date, ids, now) {
   return entries.map((e, i) => Object.assign({}, e, { id: ids[i], date: date, created: now + i }));
 }
 
+// A planned entry is food intended for that day but not yet eaten. It counts in no totals.
+export function isPlanned(entry) {
+  return entry.planned === true;
+}
+
+// A planned entry marked as eaten: the same amount and nutrition, no longer planned, with
+// created set to when it was eaten so it sorts among the day's entries by time.
+export function markEaten(entry, now) {
+  const out = Object.assign({}, entry, { created: now });
+  delete out.planned;
+  return out;
+}
+
 // A copy of the entry with a new quantity. Per-unit values are untouched; nothing is looked up.
 export function setEntryQuantity(entry, quantity) {
   return Object.assign({}, entry, { quantity: quantity });

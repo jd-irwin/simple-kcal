@@ -30,6 +30,10 @@ const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
 // On the 1st of a month, yesterday is in the previous month's calendar.
 const YESTERDAY_IN_LAST_MONTH = yest.getMonth() !== now.getMonth();
 const YESTERDAY = yest.getFullYear() + '-' + pad2(yest.getMonth() + 1) + '-' + pad2(yest.getDate());
+const tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+const TOMORROW = tom.getFullYear() + '-' + pad2(tom.getMonth() + 1) + '-' + pad2(tom.getDate());
+// On the last day of a month, tomorrow is in the next month's calendar.
+const TOMORROW_IN_NEXT_MONTH = tom.getMonth() !== now.getMonth();
 
 function loadApp() {
   return new Promise((resolve) => {
@@ -51,7 +55,8 @@ function $(id) {
   if (!node) throw new Error('No element #' + id);
   return node;
 }
-const text = (id) => $(id).textContent.trim();
+// Non-breaking spaces read as ordinary spaces.
+const text = (id) => $(id).textContent.replace(/\u00a0/g, ' ').trim();
 const visible = (id) => !$(id).hidden && !$(id).closest('[hidden]');
 function type(id, value) {
   const input = $(id);
@@ -569,6 +574,118 @@ const steps = [
     tab('today');
     eq(text('day-title'), 'Today', 'Today tab resets again');
     $('month-title-btn').click();
+  }],
+
+  ['plan tomorrow: Add defaults to Plan on a future day', () => {
+    tab('settings');
+    type('target-kcal', '2000');
+    submit('target-form');
+    tab('today');
+    $('next-day').click();
+    eq(text('day-title'), 'Tomorrow', 'viewing tomorrow');
+    tab('add');
+    eq($('add-mode').querySelector('input:checked').value, 'plan', 'Plan by default on a future day');
+    eq(text('add-date-note'), 'Planning for tomorrow.', 'says what will happen');
+    clickRow('food-results', 'Oats');
+    eq(text('amount-submit'), 'Plan', 'button says Plan');
+    type('amount-qty', '100');
+    submit('amount-form');
+    eq(text('toast-text'), 'Planned Oats (100 g) for tomorrow.', 'toast');
+    eq(text('day-title'), 'Tomorrow', 'back on the planned day');
+    totalIs('0'); // plans are not eaten
+    ok(visible('planned-section'), 'Planned section shown');
+    eq(text('planned-title') + ' ' + text('planned-kcal'), 'Planned · 400 kcal', 'heading with kcal');
+    eq(rowTitles('planned-list').join('|'), 'Oats', 'the plan');
+    eq(rows('entry-list').length, 0, 'nothing eaten');
+    ok(!visible('entry-empty'), 'not called empty when something is planned');
+    eq(text('target-text'), 'Target 2000 kcal · 400 planned · 1600 left', 'bar includes the plan');
+  }],
+
+  ['a plan cannot be eaten before its day; History opens a day with only plans', () => {
+    clickRow('planned-list', 'Oats');
+    eq(text('entry-title'), 'Planned', 'sheet title');
+    ok(!visible('entry-mark-eaten'), 'no Mark as eaten on a future day');
+    ok(visible('entry-future-note'), 'says when it can be marked');
+    eq(text('entry-save'), 'Save plan', 'save label');
+    $('entry-form').querySelector('[data-close]').click();
+    tab('history');
+    if (TOMORROW_IN_NEXT_MONTH) $('next-month').click();
+    const cell = doc.querySelector('.cal-day[data-date="' + TOMORROW + '"]');
+    ok(!cell.disabled, 'a future day with plans can be opened');
+    eq(cell.querySelector('.cal-kcal').textContent, '', 'plans are not counted on the calendar');
+    $('month-title-btn').click();
+  }],
+
+  ['plan the rest of today and see where the day lands', () => {
+    tab('today');
+    totalIs('1736');
+    eq(text('target-text'), 'Target 2000 kcal · 264 left', 'no plan yet');
+    tab('add');
+    eq($('add-mode').querySelector('input:checked').value, 'log', 'Log by default today');
+    radio('add-mode', 'plan');
+    eq(text('add-date-note'), 'Planning for today.', 'switch changes the note');
+    $('quick-add-btn').click();
+    eq(text('quick-submit'), 'Plan', 'quick add says Plan');
+    type('quick-kcal', '200');
+    type('quick-name', 'Dinner');
+    submit('quick-form');
+    totalIs('1736');
+    eq(text('target-text'), 'Target 2000 kcal · 200 planned · 64 left', 'room left after the plan');
+    tab('add');
+    eq($('add-mode').querySelector('input:checked').value, 'log', 'switch resets each time Add opens');
+    radio('add-mode', 'plan');
+    $('quick-add-btn').click();
+    type('quick-kcal', '100');
+    type('quick-name', 'Snack');
+    submit('quick-form');
+    eq(text('target-text'), 'Target 2000 kcal · 300 planned · plan is 36 over', 'warns before eating');
+    ok($('target').classList.contains('plan-over') && !$('target').classList.contains('is-over'), 'plan over, not eaten over');
+    eq(rowTitles('planned-list').join('|'), 'Dinner|Snack', 'plans in order');
+  }],
+
+  ['mark a plan as eaten after changing it; undo puts the plan back', () => {
+    clickRow('planned-list', 'Dinner');
+    ok(visible('entry-mark-eaten'), 'Mark as eaten offered today');
+    type('entry-kcal', '250'); // ate a bit more than planned
+    $('entry-mark-eaten').click();
+    ok(!dialogOpen('entry-dialog'), 'sheet closes');
+    totalIs('1986');
+    ok(rowTitles('entry-list').includes('Dinner'), 'now in the eaten list');
+    eq(rowTitles('planned-list').join('|'), 'Snack', 'still planned');
+    eq(text('target-text'), 'Target 2000 kcal · 100 planned · plan is 86 over', 'bar updated');
+    $('toast-undo').click();
+    totalIs('1736');
+    eq(rowTitles('planned-list').join('|'), 'Dinner|Snack', 'plan restored');
+    eq(text('planned-kcal'), '· 300 kcal', 'with its planned amount');
+  }],
+
+  ['unmarked plans on a past day show as Not eaten and count nowhere', () => {
+    $('prev-day').click();
+    eq(text('day-title'), 'Yesterday', 'viewing yesterday');
+    tab('add');
+    radio('add-mode', 'plan');
+    $('quick-add-btn').click();
+    type('quick-kcal', '300');
+    type('quick-name', 'Skipped lunch');
+    submit('quick-form');
+    totalIs('1436');
+    eq(text('planned-title'), 'Not eaten', 'past plans are not eaten');
+    ok(visible('planned-note'), 'explains they are not counted');
+    clickRow('planned-list', 'Skipped lunch');
+    eq(text('entry-title'), 'Not eaten', 'sheet title');
+    ok(visible('entry-mark-eaten'), 'can still be marked eaten if it was');
+    $('entry-delete').click();
+    ok(!visible('planned-section'), 'gone once deleted');
+    tab('today');
+  }],
+
+  ['plans survive a reload', async () => {
+    await loadApp();
+    totalIs('1736');
+    eq(rowTitles('planned-list').join('|'), 'Dinner|Snack', 'today\'s plans kept');
+    $('next-day').click();
+    eq(rowTitles('planned-list').join('|'), 'Oats', 'tomorrow\'s plan kept');
+    $('day-title-btn').click();
   }],
 ];
 

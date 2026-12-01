@@ -732,3 +732,48 @@ label.row input[type="checkbox"] {
   flex-direction: column;
   line-height: 1.25;
 }
+
+/* ---------- Planning ---------- */
+
+.add-mode {
+  margin-bottom: 4px;
+}
+
+/* The bar holds two segments side by side: eaten, then planned. */
+.target-bar {
+  display: flex;
+}
+
+.target-fill {
+  border-radius: 0;
+}
+
+.target-plan {
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+.target.plan-over .target-plan {
+  background: var(--over);
+  opacity: 0.6;
+}
+
+.target.plan-over .target-text {
+  color: var(--over);
+  font-weight: 600;
+}
+
+.planned-heading {
+  font-size: 1rem;
+  margin: 8px 0;
+}
+
+.planned .list {
+  border-style: dashed;
+}
+
+.planned .row-title,
+.planned .row-kcal {
+  color: var(--muted);
+}

@@ -2,7 +2,7 @@
 
 import Calc from '../calc/index.js';
 import { app } from './store.js';
-import { valuesSummary, unitText, qtyLabel } from './text.js';
+import { valuesSummary, unitText, qtyLabel, addVerb } from './text.js';
 import { $, openDialog, readRequired, checkedUnit, checkRadio, setGramsAllowed } from './dom.js';
 import { addEntry, afterLog } from './log.js';
 
@@ -35,6 +35,7 @@ export function openAmount(item) {
   }
   updateAmountLabel();
   updateAmountPreview();
+  $('amount-submit').textContent = addVerb(app.planning);
   openDialog($('amount-dialog'), $('amount-form').querySelector('[type=submit]'));
 }
 

@@ -3,7 +3,7 @@
 import Calc from '../calc/index.js';
 import { app, commit, newId } from './store.js';
 import { toast } from './messages.js';
-import { MACROS, valuesSummary, unitText } from './text.js';
+import { MACROS, valuesSummary, unitText, addVerb } from './text.js';
 import { $, openDialog, readRequired, checkedUnit, readFoodFields, fillFoodFields } from './dom.js';
 import { addEntry, afterLog } from './log.js';
 import { openApply } from './apply.js';
@@ -11,7 +11,8 @@ import { openApply } from './apply.js';
 function updateFoodLabels() {
   const unit = checkedUnit('food-unit');
   $('food-kcal-label').textContent = 'Calories ' + unitText(unit) + ' (kcal)';
-  $('food-qty-label').textContent = unit === '100g' ? 'Amount eaten (g)' : 'Number of items eaten';
+  const eaten = app.planning ? '' : ' eaten';
+  $('food-qty-label').textContent = unit === '100g' ? 'Amount' + eaten + ' (g)' : 'Number of items' + eaten;
   if ($('food-qty').dataset.touched !== '1') {
     $('food-qty').value = unit === '100g' ? '100' : '1';
   }
@@ -27,7 +28,7 @@ function updateFoodPreview() {
     const n = Calc.parseNumber($('food-' + k).value);
     vals[k] = Number.isNaN(n) ? null : n;
   });
-  $('food-preview').textContent = 'Logs ' + valuesSummary(Calc.entryTotals(Calc.entryFromFood(vals, qty)));
+  $('food-preview').textContent = (app.planning ? 'Plans ' : 'Logs ') + valuesSummary(Calc.entryTotals(Calc.entryFromFood(vals, qty)));
 }
 
 export function openNewFood(prefillName) {
@@ -35,6 +36,8 @@ export function openNewFood(prefillName) {
   $('food-save').checked = true;
   $('food-qty').dataset.touched = '';
   $('food-preview').textContent = '';
+  $('food-eat-heading').textContent = app.planning ? 'What you plan to eat' : 'What you ate';
+  $('food-submit').textContent = addVerb(app.planning);
   updateFoodLabels();
   openDialog($('food-dialog'), prefillName ? $('food-kcal') : $('food-name'));
 }

@@ -11,10 +11,10 @@ import {
   isRecipe, ingredientFromFood, ingredientValues, recipeTotals, netWeight, recipeCanLogGrams, recipePerGram, recipePerPortion, recipePortionWeight, recipeUnitValues, recipeServing, recipeChanged, cookAgainDraft, replaceRecipe,
 } from './recipes.js';
 import {
-  defaultQty, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, setEntryQuantity, setEntryNutrition, nutritionChanged, linkedEntryCounts, applyToEntries, entryFromRecipe, defaultRecipeAmount,
+  defaultQty, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, isPlanned, markEaten, setEntryQuantity, setEntryNutrition, nutritionChanged, linkedEntryCounts, applyToEntries, entryFromRecipe, defaultRecipeAmount,
 } from './entries.js';
 import {
-  dailyKcal, entriesForDate, previousLoggedDay, macroStatus, sumEntries, targetProgress, averageKcal,
+  dailyKcal, entriesForDate, previousLoggedDay, macroStatus, sumEntries, targetProgress, averageKcal, planProgress, splitDay,
 } from './totals.js';
 import {
   fmtQty, formatAmount, formatEntryAmount, parseNumber, fmtKcal, fmtMacro,
@@ -31,10 +31,10 @@ const Calc = {
   addMonths, formatMonth, monthGrid, monthRange, dailyKcal,
   fmtQty, formatAmount, formatEntryAmount, parseNumber,
   entriesForDate, previousLoggedDay, searchRecent, searchByName, defaultQty, macroStatus,
-  scaleNullable, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, setEntryQuantity,
+  scaleNullable, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, isPlanned, markEaten, setEntryQuantity,
   setEntryNutrition, nutritionChanged,
   isRecipe, linkedEntryCounts, applyToEntries,
-  sumEntries, targetProgress, averageKcal,
+  sumEntries, targetProgress, averageKcal, planProgress, splitDay,
   ingredientFromFood, ingredientValues, recipeTotals, netWeight, recipeCanLogGrams, recipePerGram,
   recipePerPortion, recipePortionWeight, recipeUnitValues, recipeServing, entryFromRecipe,
   recipeChanged, defaultRecipeAmount, cookAgainDraft, replaceRecipe,

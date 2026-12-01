@@ -2,18 +2,17 @@
 
 import Calc from '../calc/index.js';
 import { app } from './store.js';
-import { registerScreen } from './nav.js';
-import { RECENTS_LIMIT } from './text.js';
-import { $, el, foodRow, recipeRow } from './dom.js';
+import { registerScreen, resetPlanning } from './nav.js';
+import { RECENTS_LIMIT, dayName } from './text.js';
+import { $, el, foodRow, recipeRow, checkedUnit, checkRadio } from './dom.js';
 import { openAmount } from './amount.js';
 import { openQuick } from './entry.js';
 import { openNewFood } from './food.js';
 import { openNewRecipe } from './recipe.js';
 
 function renderAdd() {
-  const title = Calc.dayTitle(app.selectedDate, app.todayKey);
-  const named = Calc.isNamedDay(app.selectedDate, app.todayKey);
-  $('add-date-note').textContent = 'Adding to ' + (named ? title.toLowerCase() : title) + '.';
+  checkRadio('add-mode', app.planning ? 'plan' : 'log');
+  $('add-date-note').textContent = (app.planning ? 'Planning for ' : 'Adding to ') + dayName(app.selectedDate, app.todayKey) + '.';
   const query = $('food-search').value.trim();
   let items = Calc.searchRecent(app.state.foods.concat(app.state.recipes), query);
   if (!query) items = items.slice(0, RECENTS_LIMIT);
@@ -52,7 +51,11 @@ function renderAdd() {
 }
 
 export function init() {
-  registerScreen('add', renderAdd);
+  registerScreen('add', renderAdd, resetPlanning);
+  $('add-mode').addEventListener('change', () => {
+    app.planning = checkedUnit('add-mode') === 'plan';
+    renderAdd();
+  });
   $('food-search').addEventListener('input', renderAdd);
   $('new-food-btn').addEventListener('click', () => openNewFood($('food-search').value.trim()));
   $('quick-add-btn').addEventListener('click', openQuick);

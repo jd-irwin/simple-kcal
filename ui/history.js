@@ -16,7 +16,9 @@ function monthOf(key) {
 function renderHistory() {
   const { y, m } = historyMonth;
   $('month-title').textContent = Calc.formatMonth(y, m);
-  const totals = Calc.dailyKcal(app.state.entries);
+  const totals = Calc.dailyKcal(app.state.entries); // eaten only
+  // Days with anything on them, eaten or planned.
+  const hasEntries = new Set(app.state.entries.map((e) => e.date));
   const container = $('cal-days');
   container.textContent = '';
   for (const week of Calc.monthGrid(y, m)) {
@@ -33,8 +35,8 @@ function renderHistory() {
       btn.className = 'cal-day';
       btn.dataset.date = key;
       if (key === app.todayKey) btn.classList.add('is-today');
-      // Future days are only tappable if something has been logged on them.
-      if (key > app.todayKey && !has) btn.disabled = true;
+      // Future days are only tappable if something is logged or planned on them.
+      if (key > app.todayKey && !hasEntries.has(key)) btn.disabled = true;
       const num = document.createElement('span');
       num.className = 'cal-num';
       num.textContent = String(Number(key.slice(8)));

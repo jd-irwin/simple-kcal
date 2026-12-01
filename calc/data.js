@@ -4,7 +4,7 @@ import { isNum, scaleValues } from './values.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 const APP_ID = 'simple-kcal';
 
@@ -69,6 +69,12 @@ migrations[3] = function (d) {
   return Object.assign({}, d, { schemaVersion: 4, pans: [] });
 };
 
+// v5: an entry may be a plan (planned: true), not yet eaten. Nothing to convert; the version
+// stops an older app from importing a newer backup and counting plans as eaten.
+migrations[4] = function (d) {
+  return Object.assign({}, d, { schemaVersion: 5 });
+};
+
 export function migrate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('The data is not in a format this app recognises.');
@@ -90,7 +96,7 @@ export function migrate(input) {
   const foods = data.foods.filter(isValidFood);
   const recipes = data.recipes.filter(isValidRecipe).map((r) =>
     Object.assign({}, r, { ingredients: r.ingredients.filter(isValidIngredient) }));
-  const entries = data.entries.filter(isValidEntry);
+  const entries = data.entries.filter(isValidEntry).map(normalisePlanned);
   const pans = data.pans.filter(isValidPan);
   const ingredientsDropped = data.recipes.filter(isValidRecipe)
     .reduce((n, r) => n + r.ingredients.length, 0) -
@@ -135,6 +141,14 @@ function isValidIngredient(i) {
 function isValidRecipe(r) {
   return isObject(r) && typeof r.id === 'string' && typeof r.name === 'string' &&
     Array.isArray(r.ingredients);
+}
+
+// planned is either true or absent, so a stray value can never hide an eaten entry.
+function normalisePlanned(e) {
+  if (!('planned' in e) || e.planned === true) return e;
+  const out = Object.assign({}, e);
+  delete out.planned;
+  return out;
 }
 
 function isValidPan(p) {

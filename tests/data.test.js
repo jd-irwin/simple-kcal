@@ -158,7 +158,7 @@ test('the target is exported and imported; older backups import with no target',
 
 test('schema 4: older data gains an empty pans list; bad pans are dropped and counted', () => {
   const d = Calc.migrate({ schemaVersion: 3, foods: [], recipes: [], entries: [], targetKcal: 1800 });
-  assert.equal(d.schemaVersion, 4);
+  assert.equal(d.schemaVersion, Calc.SCHEMA_VERSION);
   assert.deepEqual(d.pans, []);
   assert.equal(d.targetKcal, 1800, 'earlier fields survive the upgrade');
   assert.deepEqual(Calc.emptyData().pans, []);
@@ -179,4 +179,18 @@ test('pans and a recipe\'s panId go through backup export and import', () => {
   assert.equal(r.data.recipes[0].panId, 'p1');
   const v3backup = { app: 'simple-kcal', schemaVersion: 3, exportedAt: 'x', foods: [], recipes: [], entries: [], targetKcal: null };
   assert.deepEqual(Calc.parseImport(JSON.stringify(v3backup)).data.pans, []);
+});
+
+test('schema 5: planned entries keep planned: true; any other planned value is removed', () => {
+  const base = { date: '2026-12-01', created: 1, name: 'X', source: 'quick', sourceId: null, quantity: 1, unit: 'quick', perAmount: 1, kcal: 100, protein: null, carbs: null, fat: null };
+  const d = Calc.migrate({ schemaVersion: 4, foods: [], recipes: [], entries: [
+    Object.assign({ id: 'a', planned: true }, base),
+    Object.assign({ id: 'b' }, base),
+    Object.assign({ id: 'c', planned: 'yes' }, base),
+    Object.assign({ id: 'd', planned: false }, base),
+  ], pans: [] });
+  assert.equal(d.schemaVersion, 5);
+  assert.deepEqual(d.entries.map((e) => 'planned' in e ? e.planned : '-'), [true, '-', '-', '-']);
+  const back = Calc.parseImport(JSON.stringify(Calc.buildExport(d, 'x'))).data;
+  assert.equal(back.entries[0].planned, true, 'plans survive a backup round trip');
 });

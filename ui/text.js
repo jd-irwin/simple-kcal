@@ -39,3 +39,14 @@ export function qtyLabel(unit) {
 export function entryName(e) {
   return e.name || 'Quick add';
 }
+
+// 'today', 'yesterday', 'tomorrow' or 'Thu 12/11/2026', for use mid-sentence.
+export function dayName(key, todayKey) {
+  const title = Calc.dayTitle(key, todayKey);
+  return Calc.isNamedDay(key, todayKey) ? title.toLowerCase() : title;
+}
+
+// The verb on buttons that add food: Plan while planning, otherwise Log.
+export function addVerb(planning) {
+  return planning ? 'Plan' : 'Log';
+}

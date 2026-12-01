@@ -8,11 +8,12 @@ import { $ } from './dom.js';
 const BANNER_SCREENS = ['today', 'settings'];
 
 let currentScreen = 'today';
-// Screen name -> function that redraws it from app.state, in registration order.
+// Screen name -> { render, onShow }, in registration order. render redraws the screen from
+// app.state; onShow, if given, runs each time the screen is opened.
 const renderers = new Map();
 
-export function registerScreen(name, renderFn) {
-  renderers.set(name, renderFn);
+export function registerScreen(name, renderFn, onShow) {
+  renderers.set(name, { render: renderFn, onShow: onShow || null });
 }
 
 function hasData() {
@@ -27,7 +28,7 @@ function renderBanner() {
 
 // Redraws every screen. Cheap at this size, and it keeps every screen in step with the data.
 export function render() {
-  renderers.forEach((fn) => fn());
+  renderers.forEach((screen) => screen.render());
   renderBanner();
 }
 
@@ -43,9 +44,19 @@ export function showScreen(name) {
       btn.removeAttribute('aria-current');
     }
   });
-  if (renderers.has(name)) renderers.get(name)();
+  const screen = renderers.get(name);
+  if (screen) {
+    if (screen.onShow) screen.onShow();
+    screen.render();
+  }
   renderBanner();
   window.scrollTo(0, 0);
+}
+
+// Food added to a future day is planned and anything else is logged, until the Log/Plan switch
+// on Add says otherwise. Called whenever Add (or Cook again) is opened.
+export function resetPlanning() {
+  app.planning = app.selectedDate > app.todayKey;
 }
 
 export function setDate(key) {

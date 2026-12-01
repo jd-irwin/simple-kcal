@@ -33,6 +33,7 @@ Primary: calorie and macro tracking.
 13. History shows daily averages for the month on screen and for the last 7 days (the 7 days before today): average kcal per logged day and the number of logged days. Only days with at least one entry count (a day logged at 0 kcal counts), and today never counts because it is not finished. With a target set, each shows "N under target" or "N over target" (amber), from the rounded average.
 14. Saved pans (name and empty weight), managed in Settings. In the recipe builder, "Weighed in" offers None plus each pan (shown only when pans exist). With a pan chosen, the weight field takes the scale reading and the app shows "Cooked weight N g after the P g pan"; a reading not more than the pan is an error. The recipe stores the weight without the pan, and remembers the pan as `panId` for next time.
 15. Cook again: from a saved recipe's edit sheet, start a new batch with the same name, ingredients (copies) and portions, the weight blank and the remembered pan chosen. Saving the batch (Log with "Save to my recipes" ticked, or Save only) replaces the old recipe in the Library with a new recipe and a new id, so the Library holds one of each. Entries from earlier batches keep their values and stay linked to the old id, so they are never offered updates from the new batch. Undo after Save only restores the old recipe; undo after Log removes the entry only. Unticking "Save to my recipes" logs without replacing anything.
+16. Planning (stage 1 of 2 built). Food can be added to a day as a plan instead of as eaten. The Add screen has a Log / Plan switch, reset each time Add opens: Plan when viewing a future day, Log otherwise. Every way of adding (saved food or recipe, new food, new recipe, Cook again, quick add) follows it, with the buttons saying Plan. Today shows plans in a "Planned" section (muted, dashed) under the eaten entries; the total and macros stay eaten-only. With a target, the bar shows eaten then planned: "Target 2000 kcal · 800 planned · 300 left", or "plan is 150 over" in amber. Tapping a plan opens its sheet with "Mark as eaten" (amount can be changed first; undo offered), allowed on the plan's day or later, never before. Plans left unmarked on a past day show as "Not eaten", counted nowhere, and can still be marked eaten or deleted. History numbers and averages are eaten-only; a future day with only plans can still be opened from the calendar. Stage 2 (not built): Copy from another day follows the switch, and future calendar days show planned kcal.
 
 Secondary: easy recipe creation (see Recipes).
 
@@ -42,7 +43,7 @@ Not wanted: barcode scanning, accounts, sync across devices, social features, a 
 
 ## Data model
 
-Three collections, pans, a daily target, plus settings. All ids are short random strings. Current `schemaVersion` is 4.
+Three collections, pans, a daily target, plus settings. All ids are short random strings. Current `schemaVersion` is 5.
 
 **Pan** (schema 4)
 - `id`, `name`, `weight` (grams, empty; more than 0). Part of backups. Deleting a pan changes nothing else: a recipe whose `panId` no longer matches just has no pan pre-selected.
@@ -74,6 +75,7 @@ Three collections, pans, a daily target, plus settings. All ids are short random
 - `kcal` (required), `protein`, `carbs`, `fat` (optional): the nutrition for `perAmount` units, copied from the source at the time of logging
 - An entry's totals are always calculated as `value x quantity / perAmount`. Totals are never stored.
 - Quick add uses `unit: "quick"`, `quantity: 1`, `perAmount: 1`, so its nutrition values are the totals. This keeps the calculation identical for every entry type.
+- `planned` (optional, schema 5): `true` for food planned but not yet eaten; absent otherwise (any other value is removed on load). A plan is an ordinary entry in every other way. It counts in no totals, averages or calendar numbers. Marking it eaten removes the flag and sets `created` to that moment, leaving date, amount and nutrition alone. Plans are counted, like any entry, when a Library edit offers to update linked entries.
 - Entries are snapshots. Each carries its own per-unit nutrition, so history stays fixed and deleting a food or recipe never breaks an entry. Saved foods, unsaved foods and recipes all behave the same way in the log; only quick add differs, because there is nothing to scale.
 
 **Rules**
@@ -121,8 +123,8 @@ The JavaScript is ES modules (`<script type="module">`), so the app must be serv
 Releasing: bump `APP_VERSION` in `version.js` and `VERSION` in `sw.js` together. Every app file must be listed in `FILES` in `sw.js`. `node test.js` checks both.
 
 Screens, bottom tab bar:
-1. **Today (home).** Date selector (previous/next day; tapping the Today tab always returns to today, while opening a day from History or logging to a past day stays on that day), total kcal, macro breakdown, progress bar when a target is set, list of entries with edit and delete. "Copy from another day" button. Prominent Add button.
-2. **Add.** One screen with: search box over saved foods and recipes only; recents at the top; "New food" form (Save to my foods checkbox, checked by default); "Quick add" form; "New recipe" entry point. Choosing a food asks for an amount, then logs it.
+1. **Today (home).** Date selector (previous/next day; tapping the Today tab always returns to today, while opening a day from History or logging to a past day stays on that day), total kcal, macro breakdown, progress bar when a target is set (eaten, then planned), list of eaten entries with edit and delete, then a "Planned" section (or "Not eaten" on past days). "Copy from another day" button. Prominent Add button.
+2. **Add.** One screen with: a Log / Plan switch; search box over saved foods and recipes only; recents at the top; "New food" form (Save to my foods checkbox, checked by default); "Quick add" form; "New recipe" entry point. Choosing a food asks for an amount, then logs it.
 3. **Library.** Foods and recipes, searchable, with edit and delete (confirm or offer undo). A recipe's edit sheet also offers "Cook again (new batch)". Saving an edit to a food or recipe shows the "apply to entries" prompt described under Editing behaviour.
 4. **History.** Calendar of kcal per day (tap a day to open it on Today), with daily averages below.
 5. **Settings.** Daily target, pans, export, import, last backup, app version.

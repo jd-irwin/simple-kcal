@@ -149,3 +149,49 @@ test('average compared with a target uses the rounded average', () => {
   assert.deepEqual(Calc.targetProgress(2049.6, 2000), { percent: 100, left: 0, over: 50 });
   assert.equal(Calc.fmtKcal(2049.6), '2050');
 });
+
+const plannedAt = (date, kcal, created) => Object.assign({ date, created, planned: true }, Calc.entryFromQuick({ kcal }));
+const eatenAt = (date, kcal, created) => Object.assign({ date, created }, Calc.entryFromQuick({ kcal }));
+
+test('splitDay: eaten, planned (today or later) and not eaten (past days), each in order', () => {
+  const entries = [
+    eatenAt('2026-12-01', 300, 2), plannedAt('2026-12-01', 500, 1), eatenAt('2026-12-01', 200, 1),
+    plannedAt('2026-11-30', 400, 1), eatenAt('2026-11-30', 100, 2),
+    plannedAt('2026-12-02', 600, 1),
+  ];
+  const today = Calc.splitDay(entries, '2026-12-01', '2026-12-01');
+  assert.deepEqual(today.eaten.map((e) => e.kcal), [200, 300]);
+  assert.deepEqual(today.planned.map((e) => e.kcal), [500]);
+  assert.deepEqual(today.notEaten, []);
+  const past = Calc.splitDay(entries, '2026-11-30', '2026-12-01');
+  assert.deepEqual(past.eaten.map((e) => e.kcal), [100]);
+  assert.deepEqual(past.planned, []);
+  assert.deepEqual(past.notEaten.map((e) => e.kcal), [400]);
+  const future = Calc.splitDay(entries, '2026-12-02', '2026-12-01');
+  assert.deepEqual(future.planned.map((e) => e.kcal), [600]);
+  assert.deepEqual(future.eaten, []);
+});
+
+test('plans never count as eaten: day totals, calendar and averages ignore them', () => {
+  const entries = [eatenAt('2026-11-30', 1800, 1), plannedAt('2026-11-30', 500, 2), plannedAt('2026-11-29', 700, 1), plannedAt('2026-12-02', 900, 1)];
+  assert.deepEqual(Calc.dailyKcal(entries), { '2026-11-30': 1800 });
+  assert.deepEqual(Calc.averageKcal(entries, '2026-11-01', '2026-11-30', '2026-12-01'), { days: 1, average: 1800 });
+  const day = Calc.splitDay(entries, '2026-11-30', '2026-12-01');
+  assert.equal(Calc.sumEntries(day.eaten).kcal, 1800);
+});
+
+test('planProgress: eaten plus planned against the target, from rounded numbers', () => {
+  assert.equal(Calc.planProgress(900, 800, null), null);
+  // 900 eaten + 800 planned of 2000: 300 left.
+  assert.deepEqual(Calc.planProgress(900, 800, 2000), { percent: 45, plannedPercent: 40, planned: 800, left: 300, over: 0, eatenOver: false });
+  // Plan goes over: the planned part fills the rest of the bar.
+  assert.deepEqual(Calc.planProgress(1500, 650, 2000), { percent: 75, plannedPercent: 25, planned: 650, left: 0, over: 150, eatenOver: false });
+  // Eaten alone is over: no room left for the planned part of the bar.
+  assert.deepEqual(Calc.planProgress(2100, 300, 2000), { percent: 100, plannedPercent: 0, planned: 300, left: 0, over: 400, eatenOver: true });
+  // No plan: the same numbers as targetProgress.
+  const p = Calc.planProgress(1449.5, 0, 2000);
+  const t = Calc.targetProgress(1449.5, 2000);
+  assert.deepEqual([p.percent, p.left, p.over], [t.percent, t.left, t.over]);
+  // Rounded parts add up: 899.6 shows as 900 and 800.4 as 800, so 300 left.
+  assert.equal(Calc.planProgress(899.6, 800.4, 2000).left, 300);
+});

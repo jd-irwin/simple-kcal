@@ -1,7 +1,7 @@
 // Totals per day. Only known values are summed, so a missing value is never shown as zero.
 
 import { MACROS, isNum } from './values.js';
-import { entryTotals } from './entries.js';
+import { entryTotals, isPlanned } from './entries.js';
 
 // Progress towards a daily kcal target, or null when there is no target. left and over are
 // worked out from the rounded total, so the numbers shown always add up to the target.
@@ -14,6 +14,39 @@ export function targetProgress(kcal, target) {
     percent: Math.min(100, Math.max(0, total / goal * 100)),
     left: Math.max(0, goal - total),
     over: Math.max(0, total - goal),
+  };
+}
+
+// Progress towards the target for a day with a plan: eaten food plus what is still planned.
+// Rounded like targetProgress, so the shown eaten, planned and left (or over) add up to the target.
+// percent is the eaten part of the bar and plannedPercent the planned part after it (0-100 in all).
+// eatenOver is true when the eaten food alone is over the target.
+export function planProgress(eatenKcal, plannedKcal, target) {
+  if (!isNum(target) || Math.round(target) < 1) return null;
+  const eaten = Math.round(isNum(eatenKcal) ? eatenKcal : 0);
+  const planned = Math.round(isNum(plannedKcal) ? plannedKcal : 0);
+  const goal = Math.round(target);
+  const percent = Math.min(100, Math.max(0, eaten / goal * 100));
+  return {
+    percent: percent,
+    plannedPercent: Math.min(100 - percent, Math.max(0, planned / goal * 100)),
+    planned: planned,
+    left: Math.max(0, goal - eaten - planned),
+    over: Math.max(0, eaten + planned - goal),
+    eatenOver: eaten > goal,
+  };
+}
+
+// A day's entries in three groups, each in the order logged: eaten; planned (today or later);
+// and notEaten, plans left unmarked on a day that is over. Only eaten counts in totals.
+export function splitDay(entries, date, todayKey) {
+  const day = entriesForDate(entries, date);
+  const plans = day.filter(isPlanned);
+  const past = date < todayKey;
+  return {
+    eaten: day.filter((e) => !isPlanned(e)),
+    planned: past ? [] : plans,
+    notEaten: past ? plans : [],
   };
 }
 
@@ -76,6 +109,7 @@ export function macroStatus(macroTotal, count) {
 export function dailyKcal(entries) {
   const totals = {};
   for (const e of entries) {
+    if (isPlanned(e)) continue; // eaten only
     const kcal = entryTotals(e).kcal;
     totals[e.date] = (totals[e.date] || 0) + (isNum(kcal) ? kcal : 0);
   }

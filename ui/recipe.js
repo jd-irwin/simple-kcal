@@ -4,7 +4,8 @@
 import Calc from '../calc/index.js';
 import { app, commit, newId } from './store.js';
 import { toast } from './messages.js';
-import { macroLine, valuesSummary } from './text.js';
+import { macroLine, valuesSummary, addVerb } from './text.js';
+import { resetPlanning } from './nav.js';
 import { $, el, formError, openDialog, readRequired, numToField, checkedUnit, checkRadio, setGramsAllowed, makeRow } from './dom.js';
 import { addEntry, afterLog } from './log.js';
 import { openApply } from './apply.js';
@@ -122,6 +123,7 @@ function openCookAgain() {
   const old = editingRecipe;
   const draft = Calc.cookAgainDraft(old);
   $('recipe-dialog').close();
+  resetPlanning();
   recipeMode = 'again';
   editingRecipe = null;
   replacing = old;
@@ -149,7 +151,8 @@ function setRecipeMode() {
   $('recipe-cook-again').hidden = !edit;
   $('recipe-log-section').hidden = edit;
   $('recipe-delete').hidden = !edit;
-  $('recipe-submit').textContent = edit ? 'Save' : 'Log';
+  $('recipe-submit').textContent = edit ? 'Save' : addVerb(app.planning);
+  $('recipe-eat-heading').textContent = app.planning ? 'What you plan to eat' : 'What you ate';
 }
 
 function renderRecipe() {
@@ -180,11 +183,11 @@ function renderRecipe() {
   if (recipeMode !== 'edit') {
     setGramsAllowed('recipe-unit', Calc.recipeCanLogGrams(recipe));
     const unit = checkedUnit('recipe-unit');
-    $('recipe-qty-label').textContent = unit === 'g' ? 'Amount eaten (g)' : 'Number of portions';
+    $('recipe-qty-label').textContent = unit === 'g' ? (app.planning ? 'Amount (g)' : 'Amount eaten (g)') : 'Number of portions';
     const qty = Calc.parseNumber($('recipe-qty').value);
     const ready = qty > 0 && draftIngredients.length > 0 && (unit === 'g' ? recipe.cookedWeight : recipe.portions);
     $('recipe-preview').textContent = ready
-      ? 'Logs ' + valuesSummary(Calc.entryTotals(Calc.entryFromRecipe(recipe, qty, unit))) : '';
+      ? (app.planning ? 'Plans ' : 'Logs ') + valuesSummary(Calc.entryTotals(Calc.entryFromRecipe(recipe, qty, unit))) : '';
     $('recipe-save-only').hidden = !$('recipe-save').checked;
   } else {
     $('recipe-save-only').hidden = true;

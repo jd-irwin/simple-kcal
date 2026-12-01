@@ -18,6 +18,8 @@ export const app = {
   todayKey: Calc.dateKey(new Date()),
   // The day shown on Today and logged to from Add.
   selectedDate: null,
+  // True while food being added is planned for later rather than logged as eaten (see nav.resetPlanning).
+  planning: false,
 };
 app.selectedDate = app.todayKey;
 

@@ -151,3 +151,18 @@ test('copyEntries keeps amount, nutrition and link, with new id, date and create
   });
   assert.deepEqual(Calc.copyEntries([], '2026-11-25', [], 1), []);
 });
+
+test('markEaten keeps amount and nutrition, drops planned, and sets created to now', () => {
+  const plan = Object.assign({ id: 'p', date: '2026-12-01', created: 100, planned: true }, Calc.entryFromFood(oats, 60, 'oats'));
+  const before = JSON.stringify(plan);
+  const eaten = Calc.markEaten(plan, 9000);
+  assert.equal(JSON.stringify(plan), before, 'original unchanged, so undo can put it back');
+  assert.equal('planned' in eaten, false);
+  assert.equal(Calc.isPlanned(eaten), false);
+  assert.equal(Calc.isPlanned(plan), true);
+  assert.equal(eaten.created, 9000);
+  assert.equal(eaten.date, '2026-12-01');
+  assert.equal(eaten.quantity, 60);
+  assert.deepEqual(Calc.entryTotals(eaten), Calc.entryTotals(plan));
+  assert.equal(Calc.isPlanned({ planned: 'yes' }), false, 'only true means planned');
+});

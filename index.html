@@ -40,6 +40,7 @@
         <div id="target" class="target" hidden>
           <div id="target-bar" class="target-bar" role="progressbar" aria-label="Progress towards daily target" aria-valuemin="0" aria-valuemax="100">
             <div id="target-fill" class="target-fill"></div>
+            <div id="target-plan" class="target-plan"></div>
           </div>
           <p id="target-text" class="target-text"></p>
         </div>
@@ -53,6 +54,11 @@
 
       <ul id="entry-list" class="list"></ul>
       <p id="entry-empty" class="placeholder" hidden>Nothing logged on this day yet. Tap Add to log a food, or copy entries from another day.</p>
+      <section id="planned-section" class="planned" hidden>
+        <h2 class="planned-heading"><span id="planned-title">Planned</span> <span id="planned-kcal" class="muted"></span></h2>
+        <p id="planned-note" class="muted small" hidden>Planned but not marked as eaten, so not counted.</p>
+        <ul id="planned-list" class="list"></ul>
+      </section>
       <button type="button" id="copy-btn" class="btn btn-wide">Copy from another day</button>
 
       <button type="button" id="today-add" class="btn btn-primary fab">+ Add</button>
@@ -61,6 +67,11 @@
     <!-- Add -->
     <section id="screen-add" class="screen" data-screen="add" hidden>
       <h1>Add</h1>
+      <fieldset id="add-mode" class="field segmented add-mode">
+        <legend>Add as</legend>
+        <label><input type="radio" name="add-mode" value="log" checked> Log</label>
+        <label><input type="radio" name="add-mode" value="plan"> Plan</label>
+      </fieldset>
       <p id="add-date-note" class="muted small"></p>
       <input type="search" id="food-search" class="search" placeholder="Search my foods and recipes" autocomplete="off" enterkeyhint="search">
       <div class="button-row add-buttons">
@@ -200,7 +211,7 @@
       <p class="message error" hidden></p>
       <div class="button-row">
         <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" autofocus>Log</button>
+        <button type="submit" id="amount-submit" class="btn btn-primary" autofocus>Log</button>
       </div>
     </form>
   </dialog>
@@ -231,7 +242,7 @@
         <label class="field"><span>Fat (g)</span><input type="text" id="food-fat" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
       </div>
 
-      <h3 class="sheet-section">What you ate</h3>
+      <h3 id="food-eat-heading" class="sheet-section">What you ate</h3>
       <label class="field">
         <span id="food-qty-label">Amount eaten (g)</span>
         <input type="text" id="food-qty" inputmode="decimal" autocomplete="off">
@@ -244,7 +255,7 @@
       </label>
       <div class="button-row">
         <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary">Log</button>
+        <button type="submit" id="food-submit" class="btn btn-primary">Log</button>
       </div>
     </form>
   </dialog>
@@ -321,9 +332,9 @@
       <dl id="recipe-summary" class="summary"></dl>
 
       <div id="recipe-log-section">
-        <h3 class="sheet-section">What you ate</h3>
+        <h3 id="recipe-eat-heading" class="sheet-section">What you ate</h3>
         <fieldset class="field segmented">
-          <legend>Log by</legend>
+          <legend>Amount in</legend>
           <label><input type="radio" name="recipe-unit" value="portion" checked> Portions</label>
           <label><input type="radio" name="recipe-unit" value="g"> Grams</label>
         </fieldset>
@@ -411,7 +422,7 @@
       <p class="message error" hidden></p>
       <div class="button-row">
         <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn btn-primary">Log</button>
+        <button type="submit" id="quick-submit" class="btn btn-primary">Log</button>
       </div>
     </form>
   </dialog>
@@ -463,7 +474,7 @@
   <!-- Edit a log entry -->
   <dialog id="entry-dialog" class="sheet">
     <form id="entry-form" novalidate>
-      <h2>Edit log entry</h2>
+      <h2 id="entry-title">Edit log entry</h2>
       <p id="entry-origin" class="muted small"></p>
       <label class="field">
         <span>Name</span>
@@ -501,10 +512,12 @@
         <input type="date" id="entry-date">
       </label>
       <p class="message error" hidden></p>
+      <button type="button" id="entry-mark-eaten" class="btn btn-primary btn-wide" hidden>Mark as eaten</button>
+      <p id="entry-future-note" class="muted small" hidden>You can mark this as eaten on the day.</p>
       <div class="button-row">
         <button type="button" id="entry-delete" class="btn btn-danger">Delete</button>
         <button type="button" class="btn" data-close autofocus>Cancel</button>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" id="entry-save" class="btn btn-primary">Save</button>
       </div>
     </form>
   </dialog>
