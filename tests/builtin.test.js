@@ -87,3 +87,11 @@ test('foodFromBuiltin makes an ordinary food of the user\'s that remembers its C
   const data = Object.assign(Calc.emptyData(), { foods: [food] });
   assert.deepEqual(Calc.parseImport(JSON.stringify(Calc.buildExport(data, 'x'))).data.foods, [food]);
 });
+
+test('the built-in list is vegan (the owner\'s choice): no animal products by name', () => {
+  // Words that mean an animal product, and plant foods whose names happen to contain one.
+  const animal = /\b(beef|pork|lamb|mutton|veal|chicken|turkey|duck|goose|bacon|gammon|ham|sausage|fish|cod|haddock|salmon|tuna|sardines?|mackerel|trout|prawns?|shrimps?|mussels|crab|egg|eggs|milk|cheese|butter|cream|creme|crème|yogh?urt|honey|lard|ghee|gelatine|chocolate|mayonnaise|anchov(y|ies)|pollock|coley|hake|plaice|kippers?|squid|lobster|scallops?|clams?|liver|venison|rabbit|pheasant|whey|casein|suet|dripping)\b/i;
+  const plant = /peanut butter|beans, butter|milk, soya|non-dairy|coconut milk|cocoa butter|cream crackers/i;
+  const flagged = BUILTIN_FOODS.map((r) => r[1]).filter((name) => animal.test(name) && !plant.test(name));
+  assert.deepEqual(flagged, []);
+});
