@@ -3,7 +3,7 @@
 // replaces the old one and the new build loads the next time the app is opened.
 'use strict';
 
-const VERSION = '0.15.0';
+const VERSION = '0.16.0';
 const CACHE = 'simple-kcal-' + VERSION;
 const FILES = [
   './',
@@ -17,6 +17,8 @@ const FILES = [
   'calc/totals.js',
   'calc/format.js',
   'calc/search.js',
+  'calc/builtin.js',
+  'data/builtin-foods.js',
   'calc/data.js',
   'app.js',
   'version.js',

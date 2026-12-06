@@ -1,7 +1,7 @@
 // Amount dialog: log a saved food or recipe.
 
 import Calc from '../calc/index.js';
-import { app } from './store.js';
+import { app, newId } from './store.js';
 import { valuesSummary, unitText, qtyLabel, addVerb } from './text.js';
 import { $, openDialog, readRequired, checkedUnit, checkRadio, setGramsAllowed } from './dom.js';
 import { addEntry, afterLog } from './log.js';
@@ -20,6 +20,9 @@ function recipePerText(recipe) {
 
 export function openAmount(item) {
   amountItem = item;
+  // A built-in food offers to become the user's own, as a new food does (checked by default).
+  $('amount-save-field').hidden = !Calc.isBuiltin(item);
+  $('amount-save').checked = true;
   const recipe = Calc.isRecipe(item);
   $('amount-title').textContent = item.name;
   $('amount-unit-field').hidden = !recipe;
@@ -74,8 +77,22 @@ function submitAmount(e) {
   const form = $('amount-form');
   const qty = readRequired(form, $('amount-qty'), amountUnit() === 'g' ? 'amount' : qtyLabel(amountUnit()).toLowerCase(), false);
   if (qty === undefined) return;
-  const entry = addEntry(amountEntry(qty));
-  amountItem.lastUsed = Date.now();
+  const item = amountItem;
+  let fields;
+  if (Calc.isBuiltin(item)) {
+    // Saved, it becomes an ordinary food of the user's: in Recent, editable, and linked to the entry.
+    if ($('amount-save').checked) {
+      const food = Calc.foodFromBuiltin(item, newId(), Date.now());
+      app.state.foods.push(food);
+      fields = Calc.entryFromFood(food, qty, food.id);
+    } else {
+      fields = Calc.entryFromFood(item, qty, null);
+    }
+  } else {
+    fields = amountEntry(qty);
+    item.lastUsed = Date.now();
+  }
+  const entry = addEntry(fields);
   $('amount-dialog').close();
   afterLog(entry);
 }

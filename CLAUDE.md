@@ -25,7 +25,7 @@ Primary: calorie and macro tracking.
 5. Reuse recipes.
 6. Edit and delete foods and recipes, and edit and delete log entries.
 7. Data stays on the phone.
-8. No food database or API. Search only ever covers the user's own foods and recipes, so the list never fills with clutter.
+8. No online food database or API. Search covers the user's own foods and recipes, plus the small built-in list of basics (17), which only appears once something is typed and always below the user's own. Recent and the Library show the user's own foods only, so the list never fills with clutter.
 9. Saving a food is optional, and defaults to on. When adding a food, a "Save to my foods" checkbox is shown, checked by default. Unchecking it means the entry goes to today's log only. There is no later prompt to save an unsaved food.
 10. Quick add: log calories and optional macros with no food or recipe behind them. Calories required, name optional (shown as "Quick add" if blank), macros optional.
 11. Copy entries from another day onto the day being viewed. The sheet opens on the most recent earlier day with entries, all ticked; arrows choose another day. Copies are snapshots like any entry: same quantity, unit, per-unit values and `sourceId`, with a new id, date and `created`. Copying updates the linked food's or recipe's `lastUsed`. Undo is offered. Copies are eaten entries or plans according to the sheet's "Copy as" switch (see 16).
@@ -34,12 +34,13 @@ Primary: calorie and macro tracking.
 14. Saved pans (name and empty weight), managed in Settings. In the recipe builder, "Weighed in" offers None plus each pan (shown only when pans exist). With a pan chosen, the weight field takes the scale reading and the app shows "Cooked weight N g after the P g pan"; a reading not more than the pan is an error. The recipe stores the weight without the pan, and remembers the pan as `panId` for next time.
 15. Cook again: from a saved recipe's edit sheet, start a new batch with the same name, ingredients (copies) and portions, the weight blank and the remembered pan chosen. Saving the batch (Log with "Save to my recipes" ticked, or Save only) replaces the old recipe in the Library with a new recipe and a new id, so the Library holds one of each. Entries from earlier batches keep their values and stay linked to the old id, so they are never offered updates from the new batch. Undo after Save only restores the old recipe; undo after Log removes the entry only. Unticking "Save to my recipes" logs without replacing anything.
 16. Planning. Food can be added to a day as a plan instead of as eaten. The Add screen has a Log / Plan switch, reset each time Add opens: Plan when viewing a future day, Log otherwise. Every way of adding (saved food or recipe, new food, new recipe, Cook again, quick add) follows it, with the buttons saying Plan. Today shows plans in a "Planned" section (muted, dashed) under the eaten entries; the total and macros stay eaten-only. With a target, the bar shows eaten then planned: "Target 2000 kcal · 800 planned · 300 left", or "plan is 150 over" in amber. Tapping a plan opens its sheet with "Mark as eaten" (amount can be changed first; undo offered), allowed on the plan's day or later, never before. Plans left unmarked on a past day show as "Not eaten", counted nowhere, and can still be marked eaten or deleted. History numbers and averages are eaten-only; a future day with only plans can still be opened from the calendar. Copy from another day has its own "Copy as" Log / Plan switch with the same default; the switch decides what the copies are, whatever the originals were, and plans in the source day are labelled "Planned" or "Not eaten". Future days on the calendar with plans and nothing eaten show the planned kcal muted, as "~1950"; today and past days show eaten kcal only.
+17. Built-in foods: about 250 everyday basics (fruit, vegetables, pulses, grains, eggs, dairy, meat, fish, fats, sugar, nuts, herbs) whose values are hard to get from packaging, per 100 g, from McCance and Widdowson's CoFID 2021. Shipped with the app as a read-only file (`data/builtin-foods.js`), never copied into the user's data or backups. On Add, a "Built-in foods" section lists matches below the user's own once something is typed. Choosing one opens the amount sheet with "Save to my foods" ticked: saved, it becomes an ordinary food of the user's (with `builtinId`), in Recent and the Library, and is no longer listed as built-in, so it never appears twice; unticked, the entry is logged with no link. The recipe ingredient picker offers built-in foods too, labelled "Built-in". Settings credits the source.
 
 Secondary: easy recipe creation (see Recipes).
 
 Nice to have, built last: a calendar view showing calories per day, tap a day to see its log.
 
-Not wanted: barcode scanning, accounts, sync across devices, social features, a food database lookup.
+Not wanted: barcode scanning, accounts, sync across devices, social features, an online food database lookup.
 
 ## Data model
 
@@ -56,6 +57,7 @@ Three collections, pans, a daily target, plus settings. All ids are short random
 - `unit`: `"100g"` or `"item"` (what the numbers are per)
 - `kcal` (required), `protein`, `carbs`, `fat` (each optional, `null` if unknown)
 - `lastUsed` (timestamp, drives the recents list)
+- `builtinId` (optional): the CoFID food code of the built-in food it was saved from. Used only to stop that built-in food being listed again; values are never looked up from it.
 
 **Recipe**
 - `id`, `name`
@@ -96,6 +98,7 @@ Three collections, pans, a daily target, plus settings. All ids are short random
 ## Licence
 
 - GPL-3.0-or-later, copyright jd-irwin. The full text is in `LICENSE`; keep it unmodified. The copyright and licence notice sits at the top of `app.js`, and `package.json` carries the SPDX id.
+- The built-in food values come from McCance and Widdowson's The Composition of Foods Integrated Dataset 2021 (CoFID), Public Health England, under the Open Government Licence v3.0. Keep the credit in `data/builtin-foods.js` (`BUILTIN_SOURCE`), which Settings shows.
 
 ## Storage and backup
 
@@ -107,13 +110,14 @@ Three collections, pans, a daily target, plus settings. All ids are short random
 
 ## App structure and UX
 
-Files: `index.html`, `style.css`, `app.js`, `version.js`, `calc/`, `ui/`, `manifest.json`, `sw.js`, `icons/`. Use relative paths throughout, because GitHub Pages serves from `/<repo-name>/`.
+Files: `index.html`, `style.css`, `app.js`, `version.js`, `calc/`, `ui/`, `data/`, `manifest.json`, `sw.js`, `icons/`. Development only (not served or precached): `tests/`, `tools/`. Use relative paths throughout, because GitHub Pages serves from `/<repo-name>/`.
 
 The JavaScript is ES modules (`<script type="module">`), so the app must be served over HTTP, not opened as a file. `package.json` exists only to tell Node the files are modules; it has no dependencies and must not gain any.
 
 - `app.js`: entry point. Loads data, calls each module's `init()`, draws the app, registers the service worker.
 - `version.js`: `APP_VERSION`, shown in Settings.
-- `calc/`: pure calculation, no DOM or storage. `calc/index.js` gathers everything into one `Calc` object, which the UI and tests import. `values.js` (shared helpers), `dates.js`, `entries.js`, `recipes.js`, `totals.js`, `format.js`, `search.js`, `data.js` (schema, migration, backup).
+- `calc/`: pure calculation, no DOM or storage. `calc/index.js` gathers everything into one `Calc` object, which the UI and tests import. `values.js` (shared helpers), `dates.js`, `entries.js`, `recipes.js`, `totals.js`, `format.js`, `search.js`, `builtin.js` (searching and saving built-in foods), `data.js` (schema, migration, backup).
+- `data/builtin-foods.js`: the built-in food list. Generated by `tools/build-builtin-foods.js` from the official CoFID spreadsheet (instructions at the top of that file); never edit it by hand. To add foods, add CoFID codes to the tool's list and run it again.
 - `ui/`: one module per screen (`today`, `add`, `library`, `history`, `settings`) and per dialog (`amount`, `food`, `apply`, `recipe`, `ingredient`, `entry` with quick add), plus shared modules:
   - `store.js` holds the data and session state in the `app` object. After changing `app.state`, call `commit()`: it saves and redraws. Do not call save and render separately.
   - `nav.js` handles tabs, the selected day and `render()`. Screens register their render function with `registerScreen`, so no module needs to import every screen.
@@ -168,3 +172,4 @@ Design principles:
 - Daily calorie target: optional, added after the original build (it was first ruled out). Shown on Today and in History averages only, never as a per-day colour on the calendar, because changing the target would re-judge past days.
 - Calendar history is built last.
 - No food API, no external dependencies.
+- Built-in foods are a small, curated, read-only list shipped with the app (about 250 basics), not a database: kept out of the user's data, backups, Recent and Library. Values are copied from CoFID by the generator, never typed by hand, and `node test.js` checks every row, including that calories agree with protein, carbohydrate and fat (with listed exceptions such as vinegar).

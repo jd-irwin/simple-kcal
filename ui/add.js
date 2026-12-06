@@ -1,4 +1,4 @@
-// Add screen: search and recents over saved foods and recipes, and the ways to add.
+// Add screen: search and recents over saved foods and recipes, matching built-in foods, and the ways to add.
 
 import Calc from '../calc/index.js';
 import { app } from './store.js';
@@ -9,6 +9,7 @@ import { openAmount } from './amount.js';
 import { openQuick } from './entry.js';
 import { openNewFood } from './food.js';
 import { openNewRecipe } from './recipe.js';
+import { BUILTIN_FOODS } from '../data/builtin-foods.js';
 
 function renderAdd() {
   checkRadio('add-mode', app.planning ? 'plan' : 'log');
@@ -31,11 +32,22 @@ function renderAdd() {
     }
   });
 
+  // Built-in foods only appear once something is typed, below the user's own, so Recent stays theirs.
+  const builtins = Calc.searchBuiltin(BUILTIN_FOODS, query, app.state.foods);
+  const builtinList = $('builtin-results');
+  builtinList.replaceChildren();
+  builtins.forEach((item) => {
+    builtinList.append(foodRow(item, () => openAmount(item), Calc.formatAmount(Calc.defaultQty(item, app.state.entries), 'g')));
+  });
+  $('builtin-section').hidden = builtins.length === 0;
+
   const empty = $('food-empty');
   empty.replaceChildren();
   if (items.length === 0) {
     if (query) {
-      empty.append(el('p', null, 'No saved foods or recipes match “' + query + '”.'));
+      empty.append(el('p', null, builtins.length
+        ? 'Not what you need? Add “' + query + '” as your own.'
+        : 'No saved foods or recipes match “' + query + '”.'));
       const food = el('button', 'btn btn-primary', 'Add “' + query + '” as a new food');
       food.type = 'button';
       food.addEventListener('click', () => openNewFood(query));

@@ -8,6 +8,7 @@ import { plural, countsText } from './text.js';
 import { $, formError, numToField } from './dom.js';
 import { APP_VERSION } from '../version.js';
 import { renderPans } from './pans.js';
+import { BUILTIN_SOURCE } from '../data/builtin-foods.js';
 
 function downloadFile(file) {
   const url = URL.createObjectURL(file);
@@ -99,6 +100,7 @@ function renderSettings() {
   $('data-counts').textContent = 'On this phone: ' + countsText(Calc.countData(app.state)) + '.';
   $('app-version').textContent = APP_VERSION;
   renderPans();
+  $('builtin-credit').textContent = 'Built-in food values: ' + BUILTIN_SOURCE;
 }
 
 export function init() {

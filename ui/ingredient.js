@@ -5,6 +5,7 @@ import Calc from '../calc/index.js';
 import { app } from './store.js';
 import { RECENTS_LIMIT, MACROS, valuesSummary, unitText } from './text.js';
 import { $, openDialog, readRequired, checkedUnit, readFoodFields, fillFoodFields, foodRow } from './dom.js';
+import { BUILTIN_FOODS } from '../data/builtin-foods.js';
 
 let ingredients = []; // the recipe's draft ingredient list
 let ingredientIndex = -1; // -1 while adding a new ingredient
@@ -22,7 +23,8 @@ export function openIngredient(list, index, changed) {
   onChange = changed;
   const ing = index >= 0 ? ingredients[index] : null;
   $('ingredient-title').textContent = ing ? 'Edit ingredient' : 'Add ingredient';
-  $('ingredient-pick').hidden = !!ing || app.state.foods.length === 0;
+  // The picker is offered for every new ingredient: built-in foods are there even with nothing saved.
+  $('ingredient-pick').hidden = !!ing;
   $('ingredient-search').value = '';
   $('ingredient-copied').hidden = true;
   fillFoodFields('ing', 'ing-unit', ing || blankFood());
@@ -41,9 +43,11 @@ function renderIngredientPicker() {
   const list = $('ingredient-results');
   list.replaceChildren();
   foods.forEach((food) => list.append(foodRow(food, () => pickIngredientFood(food), Calc.fmtKcal(food.kcal) + ' kcal')));
+  const builtins = Calc.searchBuiltin(BUILTIN_FOODS, query, app.state.foods);
+  builtins.forEach((food) => list.append(foodRow(food, () => pickIngredientFood(food), Calc.fmtKcal(food.kcal) + ' kcal', 'Built-in')));
   const empty = $('ingredient-results-empty');
-  empty.textContent = 'No saved foods match “' + query + '”. Type the ingredient in below.';
-  empty.hidden = foods.length > 0;
+  empty.textContent = query ? 'No foods match “' + query + '”. Type the ingredient in below.' : 'Search for a food, or type the ingredient in below.';
+  empty.hidden = foods.length > 0 || builtins.length > 0;
 }
 
 // Copies a saved food's values into the form. The ingredient is a copy, not a link.
@@ -51,7 +55,7 @@ function pickIngredientFood(food) {
   fillFoodFields('ing', 'ing-unit', food);
   $('ing-amount').value = food.unit === 'item' ? '1' : '';
   $('ingredient-pick').hidden = true;
-  $('ingredient-copied').textContent = 'Copied from your saved food ' + food.name +
+  $('ingredient-copied').textContent = 'Copied from ' + (Calc.isBuiltin(food) ? 'the built-in food ' : 'your saved food ') + food.name +
     '. Changes here affect this recipe only.';
   $('ingredient-copied').hidden = false;
   updateIngredientLabels();

@@ -1,15 +1,15 @@
-// Searching and sorting the user's own foods and recipes.
+// Searching and sorting the user's own foods and recipes (and, via builtin.js, the built-in list).
 
 function byRecent(a, b) {
   return (b.lastUsed || 0) - (a.lastUsed || 0) || a.name.localeCompare(b.name);
 }
 
-function byName(a, b) {
+export function byName(a, b) {
   return a.name.localeCompare(b.name, 'en-GB', { sensitivity: 'base' });
 }
 
 // Every word of the query must appear somewhere in the name. Case-insensitive.
-function matchesQuery(name, query) {
+export function matchesQuery(name, query) {
   const n = name.toLowerCase();
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => n.includes(w));
 }

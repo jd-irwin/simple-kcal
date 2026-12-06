@@ -23,6 +23,9 @@ import {
   searchRecent, searchByName,
 } from './search.js';
 import {
+  builtinFood, isBuiltin, searchBuiltin, foodFromBuiltin,
+} from './builtin.js';
+import {
   SCHEMA_VERSION, emptyData, migrate, countData, buildExport, parseImport, isBackupStale, isValidTarget,
 } from './data.js';
 
@@ -31,6 +34,7 @@ const Calc = {
   addMonths, formatMonth, monthGrid, monthRange, dailyKcal, dailyPlannedKcal,
   fmtQty, formatAmount, formatEntryAmount, parseNumber,
   entriesForDate, previousLoggedDay, searchRecent, searchByName, defaultQty, macroStatus,
+  builtinFood, isBuiltin, searchBuiltin, foodFromBuiltin,
   scaleNullable, foodEntryUnit, entryTotals, entryFromFood, entryFromQuick, copyEntries, isPlanned, markEaten, setEntryQuantity,
   setEntryNutrition, nutritionChanged,
   isRecipe, linkedEntryCounts, applyToEntries,

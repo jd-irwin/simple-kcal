@@ -5,7 +5,7 @@
 process.env.TZ = 'Europe/London';
 
 const FILES = [
-  'dates', 'entries', 'totals', 'recipes', 'format', 'search', 'data', 'repo',
+  'dates', 'entries', 'totals', 'recipes', 'format', 'search', 'data', 'builtin', 'repo',
 ];
 
 const { results } = await import('./tests/harness.js');

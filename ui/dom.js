@@ -104,8 +104,8 @@ export function makeRow(title, sub, extra, onClick) {
   return li;
 }
 
-export function foodRow(food, onClick, extra) {
-  return makeRow(food.name, unitText(food.unit) + ' · ' + macroLine(food), extra, onClick);
+export function foodRow(food, onClick, extra, label) {
+  return makeRow(food.name, (label ? label + ' · ' : '') + unitText(food.unit) + ' · ' + macroLine(food), extra, onClick);
 }
 
 export function recipeRow(recipe, onClick, extra, label) {

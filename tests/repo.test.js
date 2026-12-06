@@ -11,7 +11,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Every file the app is made of must be precached, or it breaks offline; and every precached file must exist.
 test('sw.js precaches exactly the app files', () => {
   const NOT_APP = new Set(['sw.js', 'test.js', 'package.json']);
-  const SKIP_DIRS = new Set(['.git', '.claude', 'tests', 'node_modules']);
+  // tools/ holds development scripts (e.g. the built-in food list generator), not app files.
+  const SKIP_DIRS = new Set(['.git', '.claude', 'tests', 'tools', 'node_modules']);
   const appFiles = [];
   (function walk(dir) {
     for (const d of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {

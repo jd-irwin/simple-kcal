@@ -741,6 +741,61 @@ const steps = [
     const today = doc.querySelector('.cal-day[data-date="' + TODAY + '"]');
     eq(today.querySelector('.cal-kcal').textContent, '1736', 'today shows eaten only, not its plans');
   }],
+
+  ['log a built-in food; it becomes one of your own foods', () => {
+    tab('add');
+    ok(!visible('builtin-section'), 'built-in foods only appear once you search');
+    type('food-search', 'banana');
+    ok(visible('builtin-section'), 'built-in matches shown');
+    ok(rowTitles('builtin-results').includes('Bananas, flesh only'), 'found by name');
+    clickRow('builtin-results', 'Bananas, flesh only');
+    ok(dialogOpen('amount-dialog'), 'amount sheet opens');
+    ok(visible('amount-save-field') && $('amount-save').checked, 'Save to my foods, ticked by default');
+    eq($('amount-qty').value, '100', 'per 100 g, so 100 g to start');
+    type('amount-qty', '120');
+    submit('amount-form');
+    totalIs('1833'); // + 81 kcal per 100 g x 1.2
+    tab('library');
+    ok(rowTitles('library-foods').includes('Bananas, flesh only'), 'saved to your foods');
+    tab('add');
+    eq(rowTitles('food-results')[0], 'Bananas, flesh only', 'top of Recent');
+    type('food-search', 'banana');
+    ok(rowTitles('food-results').includes('Bananas, flesh only'), 'now among your own matches');
+    ok(!rowTitles('builtin-results').includes('Bananas, flesh only'), 'and not shown twice');
+    type('food-search', '');
+  }],
+
+  ['log a built-in food without saving it', () => {
+    type('food-search', 'blueberries');
+    clickRow('builtin-results', 'Blueberries');
+    $('amount-save').click();
+    type('amount-qty', '50');
+    submit('amount-form');
+    totalIs('1853'); // + 40 kcal per 100 g x 0.5
+    tab('library');
+    ok(!rowTitles('library-foods').includes('Blueberries'), 'not saved');
+    $('toast-undo').click();
+    tab('today');
+    totalIs('1833');
+  }],
+
+  ['built-in foods as recipe ingredients, and the source credited', () => {
+    tab('add');
+    $('new-recipe-btn').click();
+    $('add-ingredient').click();
+    type('ingredient-search', 'lentils red');
+    const row = rows('ingredient-results').find((r) => r.querySelector('.row-title').textContent === 'Lentils, red, split, dried, raw');
+    ok(row, 'built-in food offered as an ingredient');
+    ok(row.querySelector('.row-sub').textContent.startsWith('Built-in'), 'labelled as built-in');
+    row.click();
+    eq($('ing-name').value, 'Lentils, red, split, dried, raw', 'name copied');
+    eq($('ing-kcal').value, '311', 'values copied');
+    ok(text('ingredient-copied').includes('the built-in food'), 'says where the values came from');
+    $('ingredient-form').querySelector('[data-close]').click();
+    $('recipe-form').querySelector('[data-close]').click();
+    tab('settings');
+    ok(text('builtin-credit').includes('Open Government Licence v3.0'), 'credit line in Settings');
+  }],
 ];
 
 async function run() {

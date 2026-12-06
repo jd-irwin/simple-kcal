@@ -81,6 +81,11 @@
       </div>
       <h2 id="food-list-heading">Recent</h2>
       <ul id="food-results" class="list"></ul>
+      <section id="builtin-section" hidden>
+        <h2>Built-in foods</h2>
+        <p class="muted small">Typical values per 100 g from the UK's McCance and Widdowson data. Logging one saves it to your foods.</p>
+        <ul id="builtin-results" class="list"></ul>
+      </section>
       <div id="food-empty" class="placeholder" hidden></div>
     </section>
 
@@ -176,6 +181,7 @@
         <h2>About</h2>
         <p>simple-kcal version <span id="app-version"></span></p>
         <p class="muted small">All data is stored on this phone only.</p>
+        <p id="builtin-credit" class="muted small"></p>
       </div>
     </section>
   </main>
@@ -208,6 +214,9 @@
         <input type="text" id="amount-qty" inputmode="decimal" autocomplete="off">
       </label>
       <p id="amount-preview" class="preview"></p>
+      <label id="amount-save-field" class="check" hidden>
+        <input type="checkbox" id="amount-save" checked> Save to my foods for next time
+      </label>
       <p class="message error" hidden></p>
       <div class="button-row">
         <button type="button" class="btn" data-close>Cancel</button>
